@@ -222,7 +222,7 @@ $("refresh").onclick=()=>load();
 function setSync(t,c){$("syncText").textContent=t;$("dot").className="dot"+(c?" "+c:"")}
 
 // Address of the Google Apps Script web app (Deploy > Web app, access: Anyone). It reads and writes the tracker sheet.
-const API="PASTE_YOUR_APPS_SCRIPT_EXEC_URL_HERE";
+const API="https://script.google.com/macros/s/AKfycbzpVGcesP-VdXYRffbeEpeioXxmAE34IWQqCIpjQPOkMYI_C9rD8Bn4aUKCuXQTwe1wFw/exec";
 async function call(fn,arg){
   const r=fn==="getData"?await fetch(API+"?api=data"):await fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({action:"save",list:arg})});
   if(!r.ok)throw new Error("the server answered "+r.status);
