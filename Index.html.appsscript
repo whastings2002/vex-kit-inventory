@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VEX Kit Inventory</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work tool for a robotics classroom, calm and exact
+   IDEA the labelled parts bins and field tiles of a VEX IQ room
+   PICTURE six kit bins, each filled by how complete it is; the kit checklist itself
+   COLOUR charcoal field band, white ground, VEX blue lead, bin orange accent, green/red status
+   TYPE Barlow Semi Condensed + Barlow
+   LAYOUT title band with tabs; overview grid of bins; kit view is one checklist column */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121518);--ink:light-dark(#15191d,#e9edf0);--mute:light-dark(#5d6670,#9aa4ad);--line:light-dark(#e3e7ea,#2a3036);--panel:light-dark(#f5f7f8,#1a1f24);--field:#22272c;--blue:#1565c0;--blueT:light-dark(#1565c0,#6fa8ff);--orange:#f26b1d;--ok:light-dark(#2e7d32,#6cc070);--okbg:light-dark(#e3f3e4,#16301a);--bad:light-dark(#b3261e,#ff8a80);--badbg:light-dark(#fde5e3,#3a1714)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.cond{font-family:"Barlow Semi Condensed",Barlow,sans-serif}
+.top{background:var(--field);color:#fff;padding:18px max(4vw,16px) 0}
+.top .row{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:flex-end;justify-content:space-between}
+h1{margin:0;font-size:clamp(30px,5vw,44px);line-height:1.05;letter-spacing:-.02em;font-weight:800}
+h1 span{color:var(--orange)}
+.sync{font-size:14px;color:#c4ccd3;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.dot{width:9px;height:9px;border-radius:50%;background:#8a949c;display:inline-block}
+.dot.on{background:#5fd068}.dot.err{background:#ff6b5b}
+.btn{font:600 15px Barlow,sans-serif;min-height:40px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.btn:focus-visible,.tab:focus-visible,input:focus-visible{outline:3px solid var(--blueT);outline-offset:2px}
+.top .btn{background:transparent;color:#fff;border-color:#4a535b}
+.btn.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+.tabs{display:flex;gap:4px;overflow-x:auto;margin-top:16px;scrollbar-width:none}
+.tab{flex:none;font:700 16px "Barlow Semi Condensed",sans-serif;color:#c4ccd3;background:transparent;border:0;border-radius:8px 8px 0 0;padding:10px 14px;cursor:pointer;min-height:44px}
+.tab[aria-selected=true]{background:var(--bg);color:var(--ink)}
+.tab b{display:inline-block;width:8px;height:8px;border-radius:50%;margin-left:6px;vertical-align:middle;background:#6b747c}
+.tab b.ok{background:#5fd068}.tab b.bad{background:#ff6b5b}.tab b.part{background:var(--orange)}
+main{padding:20px max(4vw,16px) 120px;max-width:1240px;margin:0 auto}
+.note{font-size:14px;color:var(--mute);margin:0 0 14px}
+.bins{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:14px}
+.bin{border:0;text-align:left;cursor:pointer;background:var(--panel);border-radius:14px;padding:14px;color:var(--ink);font:inherit}
+.bin h3{margin:0 0 2px;font-size:24px}
+.bin .st{font-size:14px;font-weight:600}
+.box{position:relative;height:96px;margin:10px 0;border-radius:10px 10px 14px 14px;background:linear-gradient(#ff8a45,var(--orange));overflow:hidden;box-shadow:inset 0 0 0 5px #d9550e}
+.box i{position:absolute;left:5px;right:5px;bottom:5px;border-radius:4px 4px 10px 10px;background:color-mix(in srgb,#2e7d32 85%,#fff);transition:height .5s}
+.box em{position:absolute;inset:0;display:grid;place-items:center;font:800 28px "Barlow Semi Condensed",sans-serif;color:#fff;font-style:normal;text-shadow:0 1px 2px #0006}
+.bin dl{display:grid;grid-template-columns:1fr auto;gap:2px 8px;margin:0;font-size:14px}.bin dd{margin:0;font-weight:600;text-align:right}
+.s-ok{color:var(--ok)}.s-bad{color:var(--bad)}.s-none{color:var(--mute)}.s-part{color:#c25410}
+h2{font-size:26px;margin:28px 0 8px;line-height:1.1}
+.panel{background:var(--panel);border-radius:12px;padding:12px 14px}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
+.tools input[type=search]{flex:1 1 220px;font:16px Barlow,sans-serif;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{font:600 15px Barlow,sans-serif;border:0;background:var(--bg);color:var(--ink);padding:0 12px;min-height:42px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--blue);color:#fff}
+details.sec{border-top:2px solid var(--ink);margin-top:14px}
+details.sec>summary{list-style:none;display:flex;justify-content:space-between;gap:10px;padding:10px 0;cursor:pointer;font:700 20px "Barlow Semi Condensed",sans-serif}
+details.sec>summary::-webkit-details-marker{display:none}
+summary small{font:500 14px Barlow,sans-serif;color:var(--mute);white-space:nowrap}
+.part{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px 12px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--line);border-radius:6px}
+.part.ok{background:var(--okbg)}.part.bad{background:var(--badbg)}
+.pn{font-weight:500}.pn small{display:block;font-size:13px;color:var(--mute)}
+.tg{font-size:14px;color:var(--mute);white-space:nowrap;text-align:right}
+.tg b{color:var(--ink);font-size:16px}
+.ctl{display:flex;align-items:center;gap:4px}
+.ctl button{width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:700 20px Barlow,sans-serif;cursor:pointer}
+.ctl input,.cellin{width:5.2em;font:600 16px Barlow,sans-serif;text-align:center;min-height:40px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.ctl input.g{width:6.5em}
+.dirty{box-shadow:0 0 0 2px var(--orange)}
+.tbl{width:100%;border-collapse:collapse;font-size:15px}
+.tbl th,.tbl td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right}
+.tbl th:first-child,.tbl td:first-child{text-align:left}
+.tbl th{font:700 15px "Barlow Semi Condensed",sans-serif}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--field);color:#fff;padding:12px max(4vw,16px);display:none;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;z-index:5}
+.bar.show{display:flex}
+.bar .btn{background:transparent;color:#fff;border-color:#4a535b}.bar .btn.pri{background:var(--orange);border-color:var(--orange)}
+.msg{padding:10px 14px;border-radius:10px;margin-bottom:14px;font-size:15px;background:var(--badbg)}
+.msg.info{background:var(--panel)}
+.empty{padding:20px;text-align:center;color:var(--mute)}
+.scroll{overflow-x:auto}
+@media(max-width:600px){.part{grid-template-columns:minmax(0,1fr) auto}.part .ctl{grid-column:1/-1;justify-content:flex-end}.tbl{font-size:13px}}
+@media(prefers-reduced-motion:reduce){.box i{transition:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="row">
+    <h1>VEX IQ <span>kit</span> inventory</h1>
+    <div class="sync"><span class="dot" id="dot"></span><span id="syncText">Connecting to Google Sheet…</span>
+      <button class="btn" id="refresh" type="button">Refresh</button>
+      <a class="btn" id="open" href="https://docs.google.com/spreadsheets/d/1vzWAZG7e3V8UdEE-q8_y3eA86XE90EDx6UwDnuZZsQI/edit" style="display:inline-flex;align-items:center;text-decoration:none">Open sheet</a></div>
+  </div>
+  <nav class="tabs" id="tabs" role="tablist"></nav>
+</header>
+<main id="main"></main>
+<div class="bar" id="bar"><span id="barText"></span><span style="display:flex;gap:8px"><button class="btn" id="discard" type="button">Discard</button><button class="btn pri" id="save" type="button">Save to sheet</button></span></div>
+<script>
+{
+const FALLBACK=[["6x Pitch Standoff",6,"Pins & Standoffs","Long"],["4x Pitch Standoff",5,"Pins & Standoffs","Long"],["2x Pitch Standoff",15,"Pins & Standoffs","Short"],["1x Pitch Standoff",13,"Pins & Standoffs","Short"],["0.5x Pitch Standoff",13,"Pins & Standoffs","Short"],["0.25x Pitch Standoff",11,"Pins & Standoffs","Short"],["0.5x Pitch Standoff Extender",11,"Pins & Standoffs","Short"],["Mini Standoff Connector",13,"Pins & Standoffs","Short"],["90° Standoff Connector",9,"Pins & Standoffs","Short"],["End Standoff Connector",9,"Pins & Standoffs","Short"],["2x2 Connector Pin",21,"Pins & Standoffs","Short"],["1x2 Connector Pin",53,"Pins & Standoffs","Short"],["1x1 Idler Pin",7,"Pins & Standoffs","Short"],["1x1 Connector Pin",221,"Pins & Standoffs","Long"],["0x2 Idler Pin",7,"Pins & Standoffs","Short"],["0x2 Connector Pin",22,"Pins & Standoffs","Short"],["0x3 Connector Pin",21,"Pins & Standoffs","Short"],["1x Pitch Plastic Motor Snap Shaft",5,"Shafts","Short"],["2x Pitch Capped Shaft",3,"Shafts","Short"],["3x Pitch Capped Shaft",3,"Shafts","Short"],["3x Pitch Capped Plastic Shaft",6,"Shafts","Short"],["4x Pitch Capped Shaft",3,"Shafts","Long"],["4x Pitch Shaft",2,"Shafts","Long"],["5x Pitch Capped Shaft",2,"Shafts","Long"],["5x Pitch Capped Plastic Shaft",4,"Shafts","Long"],["6x Pitch Shaft",4,"Shafts","Long"],["2x Pitch Motor Shaft",4,"Shafts","Short"],["3x Pitch Motor Shaft",4,"Shafts","Short"],["4x Pitch Motor Shaft",4,"Shafts","Long"],["2x Pitch Plastic Motor Shaft",6,"Shafts","Short"],["3x Pitch Plastic Motor Shaft",6,"Shafts","Short"],["4x Pitch Plastic Motor Shaft",6,"Shafts","Long"],["Rubber Shaft Collar",32,"Shafts","Short"],["0.25x Pitch Shaft Spacer",28,"Shafts","Short"],["Washer",24,"Shafts","Short"],["48 Tooth Gear",2,"Gears","Long"],["36 Tooth Gear",6,"Gears","Short"],["24 Tooth Gear",4,"Gears","Short"],["12 Tooth Gear",10,"Gears","Short"],["24 Tooth Sprocket",2,"Sprockets & Chain","Tray"],["16 Tooth Sprocket",4,"Sprockets & Chain","Tray"],["8 Tooth Sprocket",4,"Sprockets & Chain","Tray"],["Chain Link",101,"Sprockets & Chain","Tray"],["Double 2x Wide, 2x2 Double Offset Corner Connector",4,"Connectors","Tray"],["Double 2x Wide, 2x2 Corner Connector",2,"Connectors","Tray"],["Double 2x Wide, 1x2 Corner Connector",5,"Connectors","Tray"],["Triple 2x Wide, 2x2 Corner Connector",8,"Connectors","Tray"],["Large Chassis Corner Connector",6,"Connectors","Tray"],["Small Chassis Corner Connector",15,"Connectors","Tray"],["2x Wide, 3x2 Corner Connector",4,"Connectors","Tray"],["2x Wide, 2x2 Offset Corner Connector",4,"Connectors","Tray"],["2x Wide, 2x2 Corner Connector",10,"Connectors","Tray"],["2x Wide, 1x2 Offset Corner Connector",8,"Connectors","Tray"],["2x Wide, 1x2 Corner Connector",11,"Connectors","Tray"],["2x Wide, 60° Omni 1x2 Corner Connector",4,"Connectors","Tray"],["2x Wide, 2x1 Offset Corner Connector",4,"Connectors","Tray"],["2x Wide, 2x1 Corner Connector",5,"Connectors","Tray"],["2x Wide, 1x1 Offset Corner Connector",3,"Connectors","Tray"],["1x Wide, 1x1 Offset Corner Connector",13,"Connectors","Tray"],["1x Wide, 1x1 Corner Connector",9,"Connectors","Tray"],["1x16 Beam",4,"Beams & Plates","Tray"],["1x12 Beam",4,"Beams & Plates","Tray"],["1x10 Beam",6,"Beams & Plates","Tray"],["1x8 Beam",8,"Beams & Plates","Tray"],["1x6 Beam",6,"Beams & Plates","Tray"],["1x5 Beam",2,"Beams & Plates","Tray"],["1x4 Beam",7,"Beams & Plates","Tray"],["1x2 Beam",5,"Beams & Plates","Tray"],["1x1 Beam",10,"Beams & Plates","Tray"],["1x4 Low-Profile End Lock Beam",5,"Beams & Plates","Tray"],["1x3 Center Lock Beam",4,"Beams & Plates","Tray"],["2x2 Beam",5,"Beams & Plates","Tray"],["2x4 Beam",6,"Beams & Plates","Tray"],["2x6 Beam",6,"Beams & Plates","Tray"],["2x7 Beam",2,"Beams & Plates","Tray"],["2x8 Beam",6,"Beams & Plates","Tray"],["2x10 Beam",4,"Beams & Plates","Tray"],["2x12 Beam",6,"Beams & Plates","Tray"],["2x16 Beam",4,"Beams & Plates","Tray"],["2x18 Beam",2,"Beams & Plates","Tray"],["2x20 Beam",2,"Beams & Plates","Tray"],["3x5 Right Angle Beam",4,"Beams & Plates","Tray"],["2x3 Right Angle Beam",5,"Beams & Plates","Tray"],["3x4 Tee Beam",4,"Beams & Plates","Tray"],["4x4 Offset Right Angle Beam",4,"Beams & Plates","Tray"],["3x3 30° Angle Beam",4,"Beams & Plates","Tray"],["45° Angle Beam",4,"Beams & Plates","Tray"],["3x3 60° Angle Beam",4,"Beams & Plates","Tray"],["3x3 Plate",2,"Beams & Plates","Tray"],["4x4 Plate",4,"Beams & Plates","Tray"],["4x8 Plate",2,"Beams & Plates","Tray"],["Wheel Hub (44mm)",2,"Wheels","Tray"],["200mm Travel Tire",2,"Wheels","Tray"],["2x Wide 48.5mm Diameter Hub",2,"Wheels","Tray"],["5x Pitch Diameter Balloon Tire",2,"Wheels","Tray"],["200mm Travel Omni-Directional Wheel",2,"Wheels","Tray"],["2x2 Center Offset Round Lock Beam",6,"Wheels","Tray"],["24x Pitch Rope",2,"Specialty Parts","Tray"],["2x8 Smooth Panel",1,"Specialty Parts","Tray"],["Cable Anchor",11,"Specialty Parts","Tray"],["1x Wide Spool",2,"Specialty Parts","Tray"],["1x4 Crank Arm with 23 Tooth Gear",2,"Specialty Parts","Tray"],["Pin Tool",1,"Specialty Parts","Tray"],["Silicone Rubber Band",2,"Specialty Parts","Tray"],["Rubber Band Anchor",3,"Specialty Parts","Tray"],["Traction Link",5,"Specialty Parts","Tray"],["Short Intake Flap",3,"Specialty Parts","Tray"],["Medium Intake Flap",2,"Specialty Parts","Tray"],["Robot Brain",1,"Electronics","Tray"],["Controller",1,"Electronics","Tray"],["Robot Battery",1,"Electronics","Tray"],["Smart Motor",4,"Electronics","Tray"],["Touch LED",1,"Electronics","Tray"],["Bumper Switch",1,"Electronics","Tray"],["Optical Sensor",1,"Electronics","Tray"],["Distance Sensor",1,"Electronics","Tray"],["600mm Smart Cable",1,"Electronics","Tray"],["400mm Smart Cable",1,"Electronics","Tray"],["300mm Smart Cable",3,"Electronics","Tray"],["200mm Smart Cable",4,"Electronics","Tray"],["2m USB Cable",1,"Electronics","Tray"]];
+const L=i=>{let s="";i++;while(i>0){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26)}return s};
+let KCOL=["F","G","H","I","J","K"], SP="M", KN=["Kit 5","Kit 6","Kit 7","Kit 8","Kit 9","Kit 10"];
+const kid=k=>KN[k].replace(/\D+/g,""), kidx=n=>KN.findIndex(x=>x.replace(/\D+/g,"")===String(n));
+let parts=FALLBACK.map((p,i)=>({row:i+2,name:p[0],per:p[1],section:p[2],bin:p[3],method:p[1]>25?"Weigh":"Count",total:null,kits:KCOL.map(()=>null),spares:null}));
+let tol=0.05, live=false, mcp=null, edits=new Map(), view="overview", filter="all", q="", saving=false;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const num=v=>{if(v===null||v===undefined)return null;const s=String(v).replace(/[,%\s]/g,"");if(s==="")return null;const n=parseFloat(s);return isFinite(n)?n:null};
+const fmt=n=>n==null?"":(Math.round(n*10)/10).toLocaleString();
+
+function valuesOf(p){
+  if(p==null)return null;
+  if(typeof p==="string"){try{p=JSON.parse(p)}catch{return null}}
+  if(Array.isArray(p.values))return p.values;
+  if(p.content&&Array.isArray(p.content.values))return p.content.values;
+  if(Array.isArray(p.content)){const t=p.content.find(c=>c&&c.type==="text");if(t)return valuesOf(t.text)}
+  if(p.structuredContent)return valuesOf(p.structuredContent);
+  return null;
+}
+function applySheet(vals){
+  if(!vals||!vals.length)return false;
+  const hdr=vals[0]||[];
+  const H=hdr.map(h=>String(h||"").trim()),at=n=>H.indexOf(n);
+  const kIdx=H.map((h,i)=>/^Kit \d+$/.test(h)?i:-1).filter(i=>i>=0);
+  const need=["Part","Per kit","Method","Total weight, all kits (g)","Spares on hand","Section","Bin"];
+  if(H[0]!=="Part"||!kIdx.length||need.some(n=>at(n)<0))throw new Error("The sheet's columns have changed, so the page can't read them safely.");
+  KCOL=kIdx.map(L);KN=kIdx.map(i=>H[i]);SP=L(at("Spares on hand"));
+  parts=vals.slice(1).filter(r=>r&&r[0]).map((r,i)=>({row:i+2,name:String(r[0]),per:num(r[at("Per kit")])??0,method:String(r[at("Method")]||"Count"),total:num(r[at("Total weight, all kits (g)")]),
+    kits:kIdx.map(c=>num(r[c])),spares:num(r[at("Spares on hand")]),section:String(r[at("Section")]||""),bin:String(r[at("Bin")]||"")}));
+  return true;
+}
+const share=p=>p.method==="Weigh"&&p.total!=null?p.total/KCOL.length:null;
+function val(p,k){const key=p.row+":"+KCOL[k];return edits.has(key)?edits.get(key):p.kits[k]}
+function state(p,k){
+  const v=val(p,k); if(v==null)return "none";
+  if(p.method==="Weigh"){const s=share(p);if(s==null)return "none";return v>=s*(1-tol)?"ok":"bad"}
+  return v>=p.per?"ok":"bad";
+}
+function kitStats(k){
+  let counted=0,short=0,missing=0,ok=0;
+  for(const p of parts){const s=state(p,k);if(val(p,k)!=null)counted++;if(s==="ok")ok++;if(s==="bad"){short++;if(p.method==="Count")missing+=Math.max(0,p.per-val(p,k))}}
+  const status=counted===0?"Not counted":short>0?"Short":counted<parts.length?"Partly counted":"Complete";
+  return{counted,short,missing,ok,status,cls:{"Not counted":"none","Short":"bad","Partly counted":"part","Complete":"ok"}[status]};
+}
+function missingAll(p){if(p.method==="Weigh")return null;let m=0;for(let k=0;k<KCOL.length;k++){const v=val(p,k);if(v!=null)m+=Math.max(0,p.per-v)}return m}
+function sparesVal(p){const key=p.row+":"+SP;return edits.has(key)?edits.get(key):p.spares}
+function totalVal(p){const key=p.row+":D";return edits.has(key)?edits.get(key):p.total}
+
+function tabs(){
+  const t=[["overview","All kits"],...KCOL.map((_,k)=>["kit-"+kid(k),KN[k]]),["order","Order list"]];
+  $("tabs").innerHTML=t.map(([id,l])=>{const m=id.match(/^kit-(\d+)$/);const dot=m&&kidx(m[1])>=0?`<b class="${kitStats(kidx(m[1])).cls}"></b>`:"";
+    return `<button class="tab" role="tab" type="button" data-v="${id}" aria-selected="${view===id}">${l}${dot}</button>`}).join("");
+}
+function overview(){
+  const weighed=parts.filter(p=>p.method==="Weigh");
+  return `<p class="note">Green fill shows how many of the ${parts.length} part types in each kit meet their target. Tap a kit to count it.</p>
+  <div class="bins">${KCOL.map((_,k)=>{const s=kitStats(k);const pct=Math.round(100*s.ok/parts.length);
+    return `<button class="bin" type="button" data-v="kit-${kid(k)}"><h3>${esc(KN[k])}</h3><span class="st s-${s.cls}">${s.status}</span>
+    <div class="box"><i style="height:calc(${pct}% - ${pct?10:0}px)"></i><em>${pct}%</em></div>
+    <dl><dt>Types counted</dt><dd class="num">${s.counted} / ${parts.length}</dd><dt>Types short</dt><dd class="num ${s.short?"s-bad":""}">${s.short}</dd><dt>Pieces missing</dt><dd class="num">${s.missing}</dd></dl></button>`}).join("")}</div>
+  <h2>Weighed parts</h2>
+  <p class="note">Parts with more than 25 per kit are split by weight. Weigh the whole pile, enter the total, and each of the ${KCOL.length} kits gets an equal share. Kits within ${Math.round(tol*100)}% of their share count as full.</p>
+  <div class="panel scroll"><table class="tbl"><thead><tr><th>Part</th><th>Per kit</th><th>Total weight (g)</th><th>Each kit gets</th></tr></thead><tbody>
+  ${weighed.map(p=>{const t=totalVal(p);return `<tr><td>${esc(p.name)}</td><td class="num">${p.per}</td><td><input class="cellin ${edits.has(p.row+":D")?"dirty":""}" inputmode="decimal" data-cell="${p.row}:D" value="${t??""}" aria-label="Total weight of ${esc(p.name)} in grams"></td><td class="num">${t!=null?fmt(t/KCOL.length)+" g":"–"}</td></tr>`}).join("")}
+  </tbody></table></div>`;
+}
+function kitView(k){
+  const s=kitStats(k);
+  const secs=[...new Set(parts.map(p=>p.section))];
+  const match=p=>{const st=state(p,k);if(filter==="short"&&st!=="bad")return false;if(filter==="todo"&&val(p,k)!=null)return false;return !q||p.name.toLowerCase().includes(q)};
+  const body=secs.map(sec=>{const ps=parts.filter(p=>p.section===sec);const shown=ps.filter(match);if(!shown.length)return "";
+    const done=ps.filter(p=>state(p,k)==="ok").length;
+    return `<details class="sec" open><summary>${esc(sec)}<small>${done} of ${ps.length} full</small></summary>${shown.map(p=>row(p,k)).join("")}</details>`}).join("");
+  return `<div class="tools"><input type="search" id="q" placeholder="Find a part" value="${esc(q)}" aria-label="Find a part">
+  <div class="seg" role="group" aria-label="Show">${[["all","All"],["todo","Not counted"],["short","Short"]].map(([f,l])=>`<button type="button" data-f="${f}" aria-pressed="${filter===f}">${l}</button>`).join("")}</div></div>
+  <p class="note"><b class="s-${s.cls}">${s.status}.</b> ${s.counted} of ${parts.length} types counted, ${s.short} short, ${s.missing} pieces missing. Weighed parts are entered in grams.</p>
+  ${body||`<div class="empty">No parts match.</div>`}`;
+}
+function row(p,k){
+  const v=val(p,k),st=state(p,k),key=p.row+":"+KCOL[k],w=p.method==="Weigh",sh=share(p);
+  const tgt=w?(sh!=null?`share <b class="num">${fmt(sh)} g</b>`:`set total weight first`):`need <b class="num">${p.per}</b>`;
+  return `<div class="part ${st==="ok"?"ok":st==="bad"?"bad":""}"><div class="pn">${esc(p.name)}<small>${esc(p.bin)} bin${w?" · weighed":""}</small></div>
+  <div class="tg">${tgt}</div><div class="ctl">${w?"":`<button type="button" data-step="-1" data-cell="${key}" aria-label="One fewer">−</button>`}
+  <input class="${w?"g":""} ${edits.has(key)?"dirty":""}" inputmode="decimal" data-cell="${key}" value="${v??""}" placeholder="${w?"grams":"–"}" aria-label="${esc(p.name)}, ${esc(KN[k])}">
+  ${w?"":`<button type="button" data-step="1" data-cell="${key}" aria-label="One more">+</button>`}</div></div>`;
+}
+function orderView(){
+  const list=parts.filter(p=>p.method==="Count").map(p=>({p,m:missingAll(p),s:sparesVal(p)})).filter(x=>x.m>0);
+  const toOrder=list.reduce((a,x)=>a+Math.max(0,x.m-(x.s||0)),0);
+  return `<p class="note">Parts short in counted kits. Enter what's in the spares bucket; the rest is what to order. ${list.length?`${toOrder} pieces to order across ${list.filter(x=>x.m-(x.s||0)>0).length} part types.`:""}</p>
+  ${list.length?`<div class="panel scroll"><table class="tbl"><thead><tr><th>Part</th><th>Missing</th><th>Spares on hand</th><th>To order</th></tr></thead><tbody>
+  ${list.map(({p,m,s})=>`<tr><td>${esc(p.name)}</td><td class="num s-bad">${m}</td><td><input class="cellin ${edits.has(p.row+":"+SP)?"dirty":""}" inputmode="numeric" data-cell="${p.row}:${SP}" value="${s??""}" aria-label="Spares of ${esc(p.name)}"></td><td class="num"><b>${Math.max(0,m-(s||0))}</b></td></tr>`).join("")}
+  </tbody></table></div>`:`<div class="empty panel">Nothing short yet. Count a kit and shortages show up here.</div>`}`;
+}
+function render(){
+  tabs();
+  const m=view.match(/^kit-(\d+)$/);
+  const focus=document.activeElement&&document.activeElement.id==="q";
+  const ki=m?kidx(m[1]):-1;
+  $("main").innerHTML=(live?"":`<div class="msg info">${mcp===false?"This page has to be opened from its Google Apps Script web app link. You're seeing the parts list only, and changes won't be saved.":"Loading counts from the Google Sheet…"}</div>`)+(ki>=0?kitView(ki):view==="order"?orderView():overview());
+  if(focus){const e=$("q");e.focus();e.setSelectionRange(e.value.length,e.value.length)}
+  $("bar").classList.toggle("show",edits.size>0);
+  $("barText").textContent=saving?"Saving…":edits.size+" unsaved change"+(edits.size===1?"":"s");
+}
+function setEdit(key,raw){
+  const [r,c]=key.split(":");const p=parts.find(x=>x.row==r);
+  const orig=c==="D"?p.total:c===SP?p.spares:p.kits[KCOL.indexOf(c)];
+  const v=num(raw);const n=v==null?null:Math.max(0,v);
+  if(n===orig)edits.delete(key);else edits.set(key,n);
+}
+function go(v){view=v;try{history.replaceState(null,"","#"+v)}catch{}render();window.scrollTo(0,0)}
+document.addEventListener("click",e=>{
+  const v=e.target.closest("[data-v]");if(v){go(v.dataset.v);return}
+  const f=e.target.closest("[data-f]");if(f){filter=f.dataset.f;render();return}
+  const s=e.target.closest("[data-step]");if(s){const key=s.dataset.cell;const [r,c]=key.split(":");const p=parts.find(x=>x.row==r);
+    const cur=val(p,KCOL.indexOf(c));setEdit(key,Math.max(0,(cur??0)+ +s.dataset.step));render()}
+});
+document.addEventListener("change",e=>{if(e.target.dataset&&e.target.dataset.cell){setEdit(e.target.dataset.cell,e.target.value);render()}});
+document.addEventListener("input",e=>{if(e.target.id==="q"){q=e.target.value.trim().toLowerCase();render()}});
+$("discard").onclick=()=>{edits.clear();render()};
+$("refresh").onclick=()=>load();
+function setSync(t,c){$("syncText").textContent=t;$("dot").className="dot"+(c?" "+c:"")}
+
+function call(fn,arg){return new Promise((res,rej)=>{const r=google.script.run.withSuccessHandler(res).withFailureHandler(rej);arg===undefined?r[fn]():r[fn](arg)})}
+function took(d){if(!d||!applySheet(d.values))throw new Error("The sheet came back empty.");if(typeof d.tol==="number")tol=d.tol;live=true;mcp=true;
+  setSync("Synced with Google Sheet at "+new Date().toLocaleTimeString([],{hour:"numeric",minute:"2-digit"}),"on")}
+async function load(){
+  if(!mcp){render();return}
+  setSync("Loading…","");
+  try{took(await call("getData"))}catch(err){setSync(errText(err),"err")}
+  render();
+}
+function errText(err){return "Couldn't reach the sheet"+(err&&err.message?": "+err.message:"")}
+$("save").onclick=async()=>{
+  if(!live){setSync("Not connected, so nothing was saved","err");return}
+  if(saving)return;saving=true;render();
+  const list=[...edits].map(([key,v])=>{const [r,c]=key.split(":");return{row:+r,col:c,value:v==null?"":v}});
+  try{const d=await call("saveCells",list);edits.clear();saving=false;took(d);setSync(`Saved ${list.length} change${list.length===1?"":"s"} · synced`,"on");render()}
+  catch(err){saving=false;setSync(errText(err)+" (nothing was saved)","err");render()}
+};
+addEventListener("beforeunload",e=>{if(edits.size){e.preventDefault();e.returnValue=""}});
+const h=(location.hash||"").slice(1);if(/^(overview|order|kit-\d+)$/.test(h))view=h;
+render();
+mcp=!!(window.google&&google.script&&google.script.run);
+if(!mcp){mcp=false;setSync("Open this page from its Google Apps Script link","err");render()}else load();
+}
+</script>
+</body>
+</html>
