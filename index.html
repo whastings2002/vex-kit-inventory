@@ -81,6 +81,15 @@ summary small{font:500 14px Barlow,sans-serif;color:var(--mute);white-space:nowr
 .scroll{overflow-x:auto}
 @media(max-width:600px){.part{grid-template-columns:minmax(0,1fr) auto}.part .ctl{grid-column:1/-1;justify-content:flex-end}.tbl{font-size:13px}}
 @media(prefers-reduced-motion:reduce){.box i{transition:none}}
+.pinwrap{position:fixed;inset:0;background:#0008;display:none;align-items:center;justify-content:center;z-index:9;padding:16px}
+.pinwrap.show{display:flex}
+.pinbox{background:var(--bg);color:var(--ink);border-radius:14px;padding:20px;width:min(100%,360px);box-shadow:0 10px 40px #0005}
+.pinbox h3{margin:0 0 6px;font:700 22px "Barlow Semi Condensed",sans-serif}
+.pinbox p{margin:0 0 12px;font-size:15px;color:var(--mute)}
+.pinbox input[type=password]{width:100%;font:600 20px Barlow,sans-serif;letter-spacing:.2em;text-align:center;min-height:48px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.pinbox label{display:flex;gap:8px;align-items:center;font-size:15px;margin:12px 0}
+.pinbox .err{color:var(--bad);font-weight:600;min-height:1.4em;margin:6px 0 0}
+.pinbox .row2{display:flex;gap:8px;justify-content:flex-end}
 </style>
 </head>
 <body>
@@ -94,6 +103,7 @@ summary small{font:500 14px Barlow,sans-serif;color:var(--mute);white-space:nowr
   <nav class="tabs" id="tabs" role="tablist"></nav>
 </header>
 <main id="main"></main>
+<div class="pinwrap" id="pinwrap" role="dialog" aria-modal="true" aria-labelledby="pintitle"><form class="pinbox" id="pinform"><h3 id="pintitle">Enter the save PIN</h3><p>Anyone can view the inventory. Saving changes needs the instructors' PIN.</p><input type="password" id="pin" inputmode="numeric" autocomplete="off" aria-label="Save PIN"><label><input type="checkbox" id="pinkeep"> Remember on this device</label><div class="err" id="pinerr"></div><div class="row2"><button class="btn" type="button" id="pincancel">Cancel</button><button class="btn pri" type="submit">Save</button></div></form></div>
 <div class="bar" id="bar"><span id="barText"></span><span style="display:flex;gap:8px"><button class="btn" id="discard" type="button">Discard</button><button class="btn pri" id="save" type="button">Save to sheet</button></span></div>
 <script>
 {
@@ -224,9 +234,9 @@ function setSync(t,c){$("syncText").textContent=t;$("dot").className="dot"+(c?" 
 // Address of the Google Apps Script web app (Deploy > Web app, access: Anyone). It reads and writes the tracker sheet.
 const API="https://script.google.com/macros/s/AKfycbzpVGcesP-VdXYRffbeEpeioXxmAE34IWQqCIpjQPOkMYI_C9rD8Bn4aUKCuXQTwe1wFw/exec";
 async function call(fn,arg){
-  const r=fn==="getData"?await fetch(API+"?api=data"):await fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({action:"save",list:arg})});
+  const r=fn==="getData"?await fetch(API+"?api=data"):await fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({action:"save",list:arg.list,pin:arg.pin})});
   if(!r.ok)throw new Error("the server answered "+r.status);
-  const d=await r.json();if(d&&d.error)throw new Error(d.error);return d}
+  const d=await r.json();if(d&&d.error){const e=new Error(d.error);e.code=d.code;throw e}return d}
 function took(d){if(!d||!applySheet(d.values))throw new Error("The sheet came back empty.");if(typeof d.tol==="number")tol=d.tol;live=true;mcp=true;
   setSync("Synced with Google Sheet at "+new Date().toLocaleTimeString([],{hour:"numeric",minute:"2-digit"}),"on")}
 async function load(){
@@ -236,12 +246,27 @@ async function load(){
   render();
 }
 function errText(err){return "Couldn't reach the sheet"+(err&&err.message?": "+err.message:"")}
+let pinMem=null;
+function storedPin(){if(pinMem)return pinMem;try{return localStorage.getItem("vexSavePin")}catch{return null}}
+function forgetPin(){pinMem=null;try{localStorage.removeItem("vexSavePin")}catch{}}
+function askPin(msg){return new Promise(res=>{const w=$("pinwrap"),f=$("pinform"),i=$("pin");$("pinerr").textContent=msg||"";i.value="";w.classList.add("show");setTimeout(()=>i.focus(),30);
+  const done=v=>{w.classList.remove("show");f.onsubmit=null;$("pincancel").onclick=null;res(v)};
+  f.onsubmit=e=>{e.preventDefault();const v=i.value.trim();if(!v){$("pinerr").textContent="Enter the PIN.";return}pinMem=v;if($("pinkeep").checked){try{localStorage.setItem("vexSavePin",v)}catch{}}done(v)};
+  $("pincancel").onclick=()=>done(null)})}
 $("save").onclick=async()=>{
   if(!live){setSync("Not connected, so nothing was saved","err");return}
-  if(saving)return;saving=true;render();
+  if(saving)return;
+  let pin=storedPin()||await askPin();if(!pin)return;
+  saving=true;render();
   const list=[...edits].map(([key,v])=>{const [r,c]=key.split(":");return{row:+r,col:c,value:v==null?"":v}});
-  try{const d=await call("saveCells",list);edits.clear();saving=false;took(d);setSync(`Saved ${list.length} change${list.length===1?"":"s"} · synced`,"on");render()}
-  catch(err){saving=false;setSync(errText(err)+" (nothing was saved)","err");render()}
+  for(let tries=0;tries<3;tries++){
+    try{const d=await call("saveCells",{list,pin});edits.clear();saving=false;took(d);setSync(`Saved ${list.length} change${list.length===1?"":"s"} · synced`,"on");render();return}
+    catch(err){
+      if(err&&err.code==="pin"){forgetPin();pin=await askPin("That PIN didn't work. Try again.");if(pin)continue;saving=false;setSync("Not saved: no PIN entered","err");render();return}
+      if(err&&err.code==="locked"){saving=false;setSync("Saving is paused after too many wrong PINs. Try again in 15 minutes.","err");render();return}
+      saving=false;setSync(errText(err)+" (nothing was saved)","err");render();return}
+  }
+  saving=false;setSync("Not saved: wrong PIN","err");render()
 };
 addEventListener("beforeunload",e=>{if(edits.size){e.preventDefault();e.returnValue=""}});
 const h=(location.hash||"").slice(1);if(/^(overview|order|kit-\d+)$/.test(h))view=h;

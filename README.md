@@ -1,6 +1,7 @@
 # VEX Kit Inventory
 
-Inventory tracker for the VEX IQ kits (Kits 5–10). The page reads and writes a Google Sheet through a small Google Apps Script web app (`Code.gs`).
+Inventory tracker for the VEX IQ classroom kits (Kits 1–10). The page reads and writes a Google Sheet through a small Google Apps Script API (`Code.gs`).
 
-- `index.html` – the site GitHub Pages serves. Set `API` near the bottom to the Apps Script `/exec` address.
-- `Code.gs` – paste into the sheet's Apps Script project (Extensions → Apps Script), along with an HTML file named `Index` containing `Index.html.appsscript`, then Deploy → Web app (Execute as: Me, Who has access: Anyone).
+- `index.html` – the site GitHub Pages serves. `API` near the bottom is the Apps Script `/exec` address.
+- `Code.gs` – paste into the sheet's Apps Script project (Extensions → Apps Script), then Deploy → Manage deployments → Edit → New version. Access: Anyone.
+- Saving needs a PIN, stored in the Apps Script project under Project Settings → Script Properties as `SAVE_PIN`. Viewing is open to anyone.

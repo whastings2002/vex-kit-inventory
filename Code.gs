@@ -1,31 +1,52 @@
-// VEX Kit Inventory backend. Serves the tracker page and a small JSON API
-// that the GitHub Pages site uses to read and write the "Inventory" tab.
+// VEX Kit Inventory backend: a small JSON API for the GitHub Pages site.
+// Reading is open to anyone. Saving needs the PIN stored in this project's
+// Script Properties under the name SAVE_PIN (Project Settings > Script Properties).
 const SHEET_ID = '1vzWAZG7e3V8UdEE-q8_y3eA86XE90EDx6UwDnuZZsQI';
+const MAX_BAD_PINS = 10;          // wrong PINs allowed ...
+const LOCK_SECONDS = 15 * 60;     // ... per 15 minutes, before saving pauses
 
 function doGet(e) {
-  if (e && e.parameter && e.parameter.api === 'data') return json_(safe_(getData));
-  return HtmlService.createHtmlOutputFromFile('Index')
-    .setTitle('VEX Kit Inventory')
-    .addMetaTag('viewport', 'width=device-width, initial-scale=1');
+  if (e && e.parameter && e.parameter.api === 'data') return json_(safe_(getData_));
+  return ContentService.createTextOutput('VEX Kit Inventory API. Open the website to use the tracker.');
 }
 
 function doPost(e) {
   return json_(safe_(function () {
     const body = JSON.parse((e && e.postData && e.postData.contents) || '{}');
     if (body.action !== 'save') throw new Error('Unknown request.');
-    return saveCells(body.list);
+    checkPin_(body.pin);
+    return saveCells_(body.list);
   }));
 }
 
+function checkPin_(pin) {
+  const want = PropertiesService.getScriptProperties().getProperty('SAVE_PIN');
+  if (!want) throw err_('Saving is turned off until a SAVE_PIN is set in the Apps Script project.', 'nopin');
+  const cache = CacheService.getScriptCache();
+  const bad = Number(cache.get('badPins') || 0);
+  if (bad >= MAX_BAD_PINS) throw err_('Too many wrong PINs.', 'locked');
+  if (String(pin || '') !== String(want)) {
+    cache.put('badPins', String(bad + 1), LOCK_SECONDS);
+    Utilities.sleep(800);
+    throw err_('Wrong PIN.', 'pin');
+  }
+}
+
+function err_(message, code) {
+  const e = new Error(message);
+  e.code = code;
+  return e;
+}
+
 function safe_(fn) {
-  try { return fn(); } catch (err) { return { error: String(err && err.message || err) }; }
+  try { return fn(); } catch (e) { return { error: String(e && e.message || e), code: e && e.code }; }
 }
 
 function json_(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
 }
 
-function getData() {
+function getData_() {
   const ss = SpreadsheetApp.openById(SHEET_ID);
   const inv = ss.getSheetByName('Inventory');
   const values = inv.getRange(1, 1, inv.getLastRow(), inv.getLastColumn()).getDisplayValues();
@@ -39,8 +60,8 @@ function getData() {
   return { values: values, tol: tol };
 }
 
-// Only kit-count, spares and total-weight cells can be written from the page.
-function saveCells(list) {
+// Only kit-count, spares and total-weight cells can be written.
+function saveCells_(list) {
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
@@ -62,7 +83,7 @@ function saveCells(list) {
   } finally {
     lock.releaseLock();
   }
-  return getData();
+  return getData_();
 }
 
 function colNum_(letters) {
